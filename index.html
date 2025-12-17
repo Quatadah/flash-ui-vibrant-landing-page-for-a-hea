@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZINGA | Fluorescent Pulp Snacking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --neon-lime: #dfff00;
+            --neon-pink: #ff00ff;
+            --neon-cyan: #00f3ff;
+            --pulp-white: #f0f0f0;
+            --deep-pulp: #1a1a1d;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+            --font-main: 'Space Grotesk', sans-serif;
+            --font-heading: 'Syne', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--pulp-white);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Texture Overlays */
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.08;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Topography Elements */
+        .topo-blob {
+            position: fixed;
+            z-index: -1;
+            filter: blur(80px);
+            opacity: 0.4;
+            border-radius: 50%;
+            transition: transform 0.3s ease-out;
+        }
+
+        .blob-1 { width: 500px; height: 500px; background: var(--neon-lime); top: -10%; left: -10%; }
+        .blob-2 { width: 400px; height: 400px; background: var(--neon-pink); bottom: -10%; right: -10%; }
+        .blob-3 { width: 300px; height: 300px; background: var(--neon-cyan); top: 40%; right: 20%; }
+
+        /* Custom Cursor */
+        #cursor {
+            width: 20px;
+            height: 20px;
+            background: var(--neon-lime);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 10000;
+            mix-blend-mode: difference;
+            transition: transform 0.1s;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0; width: 100%;
+            padding: 2rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 2rem;
+            letter-spacing: -2px;
+            color: var(--neon-lime);
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 3rem;
+        }
+
+        .nav-links a {
+            color: var(--pulp-white);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--neon-lime); }
+
+        .cta-btn {
+            background: var(--neon-lime);
+            color: var(--bg);
+            padding: 0.8rem 1.5rem;
+            border: none;
+            font-weight: 700;
+            text-transform: uppercase;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1) drop-shadow(0 0 10px var(--neon-lime));
+        }
+
+        /* Hero Section */
+        section {
+            padding: 10rem 5%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hero {
+            align-items: center;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-family: var(--font-heading);
+            font-size: clamp(4rem, 12vw, 10rem);
+            font-weight: 800;
+            line-height: 0.85;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            font-style: italic;
+        }
+
+        .hero h1 span {
+            display: block;
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--pulp-white);
+        }
+
+        .hero h1 .highlight {
+            color: var(--neon-lime);
+            -webkit-text-stroke: 0;
+            text-shadow: 0 0 30px rgba(223, 255, 0, 0.4);
+        }
+
+        .pulp-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: var(--deep-pulp);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-weight: 700;
+            margin-bottom: 2rem;
+            transform: rotate(-2deg);
+        }
+
+        /* Features Section */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+
+        .feature-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-pink);
+        }
+
+        .feature-card h3 {
+            font-family: var(--font-heading);
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--neon-pink);
+        }
+
+        .topography-map {
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 150px;
+            height: 150px;
+            opacity: 0.1;
+            background-image: repeating-radial-gradient(circle at center, transparent, transparent 10px, white 11px, transparent 12px);
+        }
+
+        /* Testimonials Section */
+        .testimonial-slider {
+            display: flex;
+            overflow-x: auto;
+            gap: 2rem;
+            padding: 2rem 0;
+            scrollbar-width: none;
+        }
+
+        .testimonial-card {
+            min-width: 400px;
+            background: var(--pulp-white);
+            color: var(--bg);
+            padding: 3rem;
+            clip-path: polygon(0 0, 95% 5%, 100% 100%, 5% 95%);
+        }
+
+        .testimonial-card p {
+            font-size: 1.5rem;
+            font-style: italic;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--neon-lime);
+            color: var(--bg);
+            padding: 5rem 5% 2rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        .footer-brand h2 {
+            font-family: var(--font-heading);
+            font-size: 4rem;
+            line-height: 1;
+        }
+
+        .footer-links h4 {
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer-links ul { list-style: none; }
+        .footer-links li { margin-bottom: 0.5rem; }
+
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: 1s all ease;
+        }
+
+        .scroll-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .hero h1 { font-size: 4rem; }
+            .footer-content { grid-template-columns: 1fr; }
+            .testimonial-card { min-width: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="noise-overlay"></div>
+    <div id="cursor"></div>
+
+    <div class="topo-blob blob-1"></div>
+    <div class="topo-blob blob-2"></div>
+    <div class="topo-blob blob-3"></div>
+
+    <nav>
+        <div class="logo">ZINGA</div>
+        <div class="nav-links">
+            <a href="#">The Science</a>
+            <a href="#">Flavors</a>
+            <a href="#">Manifesto</a>
+            <a href="#">Impact</a>
+        </div>
+        <button class="cta-btn">Grab a Pack</button>
+    </nav>
+
+    <main>
+        <section class="hero">
+            <span class="pulp-badge scroll-reveal">100% PULP-BASED ENERGY</span>
+            <h1 class="scroll-reveal">
+                NATURE’S <span>NEON</span>
+                <span class="highlight">REVOLUTION</span>
+            </h1>
+            <p class="scroll-reveal" style="max-width: 600px; font-size: 1.2rem;">
+                Experience the topographic texture of raw, organic ingredients compressed into high-voltage nutrients. No fillers. No crashes. Just pure fluorescent flow.
+            </p>
+        </section>
+
+        <section id="features">
+            <h2 class="scroll-reveal" style="font-family: var(--font-heading); font-size: 3rem; margin-bottom: 3rem;">CORE ARCHITECTURE</h2>
+            <div class="features-grid">
+                <div class="feature-card scroll-reveal">
+                    <div class="topography-map"></div>
+                    <h3>Fluorescent Fiber</h3>
+                    <p>Proprietary fiber meshes that glow under UV light—visual proof of our micro-nutrient density.</p>
+                </div>
+                <div class="feature-card scroll-reveal" style="transition-delay: 0.1s;">
+                    <div class="topography-map"></div>
+                    <h3>Pulp Pressure</h3>
+                    <p>Cold-pressed under 10,000 bars of pressure to preserve every living enzyme in a crystalline structure.</p>
+                </div>
+                <div class="feature-card scroll-reveal" style="transition-delay: 0.2s;">
+                    <div class="topography-map"></div>
+                    <h3>Neural Maps</h3>
+                    <p>Designed to synchronize with your cognitive topography for sustained 8-hour mental clarity.</p>
+                </div>
+            </div>
+        </section>
+
+        <section style="background: var(--deep-pulp); border-radius: 50px 50px 0 0;">
+            <h2 class="scroll-reveal" style="font-family: var(--font-heading); font-size: 3rem; margin-bottom: 3rem; text-align: center;">THE FLOW FEEDBACK</h2>
+            <div class="testimonial-slider">
+                <div class="testimonial-card">
+                    <p>"The only snack that vibrates at the same frequency as my morning workout. Absolute electricity."</p>
+                    <span>— Jaxon R., High-Performance Coach</span>
+                </div>
+                <div class="testimonial-card">
+                    <p>"I can feel the topography of the ingredients. It's not just food, it's a sensory terrain."</p>
+                    <span>— Elara V., Bio-Architect</span>
+                </div>
+                <div class="testimonial-card">
+                    <p>"Finally, a healthy snack that doesn't look like dirt. It looks like the future of fuel."</p>
+                    <span>— Marcus K., Creative Lead</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h2>ZINGA<br>PULP</h2>
+                <p style="margin-top: 1rem;">Fueling the next evolution of human potential through fluorescent nutrients.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Explore</h4>
+                <ul>
+                    <li>Our Tech</li>
+                    <li>Subsciption</li>
+                    <li>Bulk Ops</li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Social</h4>
+                <ul>
+                    <li>Hyper-Instagram</li>
+                    <li>Neon-Twitter</li>
+                    <li>Pulp-Discord</li>
+                </ul>
+            </div>
+        </div>
+        <div style="border-top: 1px solid rgba(0,0,0,0.1); padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+            <span>© 2024 ZINGA NEON INDUSTRIES</span>
+            <span>TOPOGRAPHIC SNACKING SYSTEMS™</span>
+        </div>
+    </footer>
+
+    <script>
+        // Custom Cursor Logic
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        document.querySelectorAll('a, button').forEach(elem => {
+            elem.addEventListener('mouseenter', () => cursor.style.transform = 'scale(3)');
+            elem.addEventListener('mouseleave', () => cursor.style.transform = 'scale(1)');
+        });
+
+        // Topography Blob Parallax
+        document.addEventListener('mousemove', (e) => {
+            const x = e.clientX / window.innerWidth;
+            const y = e.clientY / window.innerHeight;
+            
+            document.querySelector('.blob-1').style.transform = `translate(${x * 50}px, ${y * 50}px)`;
+            document.querySelector('.blob-2').style.transform = `translate(${-x * 30}px, ${-y * 30}px)`;
+            document.querySelector('.blob-3').style.transform = `translate(${x * 20}px, ${-y * 40}px)`;
+        });
+
+        // Scroll Reveal Logic
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+
+        // Testimonial Scroll Sync
+        const slider = document.querySelector('.testimonial-slider');
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        slider.addEventListener('mousedown', (e) => {
+            isDown = true;
+            startX = e.pageX - slider.offsetLeft;
+            scrollLeft = slider.scrollLeft;
+        });
+        slider.addEventListener('mouseleave', () => isDown = false);
+        slider.addEventListener('mouseup', () => isDown = false);
+        slider.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - slider.offsetLeft;
+            const walk = (x - startX) * 2;
+            slider.scrollLeft = scrollLeft - walk;
+        });
+    </script>
+</body>
+</html>
